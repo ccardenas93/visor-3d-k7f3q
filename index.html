@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propagación de incendios en 3D · Demostración · CBDMQ</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="Demostración interactiva en 3D de la propagación de un incendio forestal sobre el relieve de Quito. Se recorre en cinco pasos: peligro del día, detección, relieve, viento y avance del fuego hora por hora, con control de tiempo y de viento. Escena oscura con relieve, líneas de viento, humo y llamas. Simulador de incendios, mapa 3D de fuego.">
+<style>
+  :root { --rojo:#bf0d0d; --negro:#231f20; --ambar:#d9a441; --panel:rgba(24,21,22,.88); --borde:rgba(255,255,255,.12); --texto:#f1ede8; --tenue:#a9a29b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#0d0b0c; color:var(--texto); font:14px/1.45 "Helvetica Neue",Arial,sans-serif; overflow:hidden; }
+  canvas#escena { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .panel { position:fixed; background:var(--panel); border:1px solid var(--borde); border-radius:10px; backdrop-filter:blur(8px); }
+  #cabecera { top:14px; left:14px; width:340px; padding:12px 14px; }
+  #cabecera img { height:34px; display:block; margin-bottom:8px; }
+  #cabecera h1 { font-size:16px; margin:0 0 2px; font-weight:700; }
+  #cabecera p { margin:0; color:var(--tenue); font-size:12px; }
+  .etiqueta-demo { display:inline-block; background:var(--rojo); color:#fff; font-size:10.5px; font-weight:700; letter-spacing:.06em; padding:2px 7px; border-radius:3px; margin-bottom:7px; }
+  #pasos { top:158px; left:14px; width:340px; padding:8px; }
+  #pasos button.paso { display:flex; gap:10px; width:100%; text-align:left; background:transparent; color:var(--texto); border:0; border-radius:7px; padding:8px 9px; cursor:pointer; font:inherit; }
+  #pasos button.paso:hover { background:rgba(255,255,255,.06); }
+  #pasos button.paso.activo { background:rgba(191,13,13,.28); }
+  #pasos .num { flex:0 0 22px; height:22px; border-radius:50%; background:#3a3436; text-align:center; font-weight:700; font-size:12px; line-height:22px; }
+  #pasos .activo .num { background:var(--rojo); }
+  #pasos b { display:block; font-size:13.5px; }
+  #pasos small { color:var(--tenue); font-size:11.5px; }
+  #recorrido { width:100%; margin-top:6px; background:var(--rojo); color:#fff; border:0; border-radius:7px; padding:9px; font:inherit; font-weight:700; cursor:pointer; }
+  #relato { left:14px; bottom:118px; width:340px; padding:12px 14px; font-size:13px; }
+  #relato h2 { font-size:14px; margin:0 0 5px; color:var(--ambar); }
+  #relato p { margin:0; }
+  #datos { top:14px; right:14px; width:300px; padding:12px 14px; max-height:calc(100% - 150px); overflow:auto; }
+  #datos h3 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--tenue); margin:12px 0 6px; font-weight:700; }
+  #datos h3:first-child { margin-top:0; }
+  .fila { display:flex; justify-content:space-between; gap:8px; padding:2px 0; font-size:13px; }
+  .fila span:last-child { font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+  .grande { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .grande small { font-size:13px; color:var(--tenue); font-weight:400; }
+  .control { margin:6px 0; font-size:12.5px; }
+  .control label { display:flex; justify-content:space-between; color:var(--tenue); }
+  .control input[type=range] { width:100%; accent-color:var(--rojo); }
+  .capas { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .capas button, .modo button { background:#322c2e; color:var(--texto); border:1px solid transparent; border-radius:6px; padding:6px 4px; font:inherit; font-size:12px; cursor:pointer; }
+  .capas button.activo, .modo button.activo { border-color:var(--ambar); color:var(--ambar); }
+  .modo { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:4px; }
+  .casilla { display:flex; align-items:center; gap:7px; font-size:12.5px; margin:4px 0; cursor:pointer; }
+  .casilla input { accent-color:var(--rojo); }
+  #brujula { width:64px; height:64px; margin:2px auto 4px; display:block; }
+  #tiempo { left:368px; right:328px; bottom:14px; padding:10px 16px 12px; }
+  #tiempo .linea { display:flex; align-items:center; gap:12px; }
+  #tiempo button { flex:0 0 40px; height:40px; border-radius:50%; border:0; background:var(--rojo); color:#fff; font-size:16px; cursor:pointer; }
+  #tiempo input { flex:1; accent-color:var(--rojo); }
+  #reloj { flex:0 0 150px; text-align:right; font-variant-numeric:tabular-nums; }
+  #reloj b { font-size:20px; }
+  #reloj small { display:block; color:var(--tenue); font-size:11.5px; }
+  #horas { display:flex; justify-content:space-between; margin:2px 166px 0 52px; font-size:10.5px; color:var(--tenue); }
+  #leyenda { left:14px; bottom:14px; width:340px; padding:8px 12px; font-size:11.5px; }
+  #leyenda .chips { display:flex; flex-wrap:wrap; gap:4px 10px; }
+  #leyenda i { display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  #fuentes { position:fixed; right:14px; bottom:14px; width:300px; font-size:10.5px; color:var(--tenue); line-height:1.35; padding:8px 12px; }
+  .rotulo { position:fixed; transform:translate(-50%,-100%); pointer-events:none; background:rgba(20,17,18,.9); border:1px solid var(--borde); border-left:3px solid var(--rojo); border-radius:4px; padding:4px 8px; font-size:12px; white-space:nowrap; }
+  .rotulo small { display:block; color:var(--tenue); font-size:10.5px; }
+  .rotulo.sat { border-left-color:var(--ambar); }
+  #carga { position:fixed; inset:0; background:#0d0b0c; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px; z-index:10; }
+  #carga div { color:var(--tenue); }
+  #cierre { position:fixed; inset:0; background:rgba(10,8,9,.62); display:flex; align-items:center; justify-content:center; z-index:5; }
+  #cierre .caja { width:min(880px, calc(100% - 40px)); background:rgba(24,21,22,.97); border:1px solid var(--borde); border-top:4px solid var(--rojo); border-radius:12px; padding:22px 26px; }
+  #cierre h2 { margin:0 0 14px; font-size:20px; }
+  #cierre .tres { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  #cierre .col { background:#2a2526; border-radius:8px; padding:12px 14px; }
+  #cierre .col small { display:block; color:var(--ambar); font-weight:700; font-size:11px; letter-spacing:.07em; text-transform:uppercase; margin-bottom:3px; }
+  #cierre .col b { display:block; font-size:15px; margin-bottom:4px; }
+  #cierre .col p { margin:0; font-size:12.5px; color:#d6d0ca; }
+  #cierre .col em { display:inline-block; margin-top:7px; font-style:normal; font-size:11px; padding:2px 7px; border-radius:3px; background:#3a3436; color:var(--tenue); }
+  #cierre .col em.hoy { background:rgba(79,157,79,.25); color:#9fd49f; }
+  #cierre .col em.prop { background:rgba(191,13,13,.3); color:#ffb3b3; }
+  #cierre h3 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--tenue); margin:18px 0 8px; }
+  #cierre .cifras { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
+  #cierre .cifra { border-left:3px solid var(--rojo); padding:2px 0 2px 10px; }
+  #cierre .cifra b { display:block; font-size:20px; font-variant-numeric:tabular-nums; }
+  #cierre .cifra span { font-size:11.5px; color:var(--tenue); }
+  #cierre .pie { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:18px; }
+  #cierre .pie > div { display:flex; flex:0 0 auto; }
+  #cierre .pie p { margin:0; font-size:11.5px; color:var(--tenue); }
+  #cierre button { border:0; border-radius:7px; padding:9px 14px; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap; }
+  #c-seguir { background:var(--rojo); color:#fff; } #c-repetir { background:#3a3436; color:var(--texto); margin-right:6px; }
+  #ver-resumen { width:100%; margin-top:8px; background:#322c2e; color:var(--texto); border:1px solid var(--borde); border-radius:6px; padding:6px; font:inherit; font-size:12px; cursor:pointer; }
+  .oculto { display:none !important; }
+</style>
+</head>
+<body>
+<canvas id="escena"></canvas>
+<div id="carga"><b>Cargando relieve y datos…</b><div id="carga-detalle"></div></div>
+
+<div class="panel" id="cabecera">
+  <span class="etiqueta-demo">DEMOSTRACIÓN CONCEPTUAL</span>
+  <h1>Propagación de incendios forestales en 3D</h1>
+  <p>Del pronóstico diario al avance del fuego sobre el relieve, con el viento del día. Caso: Pomasqui, 17 de septiembre de 2026.</p>
+  <p style="margin-top:6px">Elaborado por Ing. Carlos Cárdenas para la Dirección de Gestión de Riesgos del CBDMQ.</p>
+</div>
+
+<div class="panel" id="pasos">
+  <button class="paso" data-paso="0"><span class="num">1</span><span><b>Peligro del día</b><small>Pronóstico del Producto 5 emitido la víspera</small></span></button>
+  <button class="paso" data-paso="1"><span class="num">2</span><span><b>Detección</b><small>Parte de campo, cámaras y satélites</small></span></button>
+  <button class="paso" data-paso="2"><span class="num">3</span><span><b>Relieve del sitio</b><small>Modelo de elevación de 15 m y pendiente</small></span></button>
+  <button class="paso" data-paso="3"><span class="num">4</span><span><b>Viento sobre el relieve</b><small>El viento del día ajustado al relieve, a 30 m</small></span></button>
+  <button class="paso" data-paso="4"><span class="num">5</span><span><b>Propagación</b><small>Avance probable hora por hora</small></span></button>
+  <button id="recorrido">▶ Reproducir recorrido</button>
+</div>
+
+<div class="panel" id="relato"><h2 id="relato-titulo"></h2><p id="relato-texto"></p></div>
+
+<div class="panel" id="datos">
+  <h3>Área alcanzada (simulación)</h3>
+  <div class="grande"><span id="d-area">0</span> <small>ha</small></div>
+  <div class="fila"><span>Registro del CBDMQ (parte 552441)</span><span>525 ha</span></div>
+  <div class="fila"><span>Velocidad máxima del frente</span><span id="d-ros">–</span></div>
+  <div class="fila"><span>Zona construida alcanzada</span><span id="d-expo">–</span></div>
+  <div class="fila"><span>Primera llegada a zona construida</span><span id="d-prim">–</span></div>
+  <button id="ver-resumen">Ver resumen del caso</button>
+
+  <h3>Viento</h3>
+  <svg id="brujula" viewBox="-32 -32 64 64"><circle r="29" fill="none" stroke="#5a5356" stroke-width="1.5"/><text y="-19" text-anchor="middle" font-size="9" fill="#a9a29b">N</text><g id="flecha"><path d="M0,-22 L6,-6 L2,-8 L2,20 L-2,20 L-2,-8 L-6,-6 Z" fill="#d9a441"/></g></svg>
+  <div class="fila"><span>Velocidad a 10 m</span><span id="d-vel">–</span></div>
+  <div class="fila"><span>Viene del</span><span id="d-dir">–</span></div>
+  <div class="fila"><span>Rachas</span><span id="d-racha">–</span></div>
+  <div class="fila"><span>Temperatura / humedad</span><span id="d-th">–</span></div>
+  <div class="modo"><button id="m-real" class="activo">Viento del día</button><button id="m-manual">Probar otro viento</button></div>
+  <div id="manual" class="oculto">
+    <div class="control"><label><span>Dirección (de dónde viene)</span><span id="v-dir">100°</span></label><input type="range" id="c-dir" min="0" max="359" value="100"></div>
+    <div class="control"><label><span>Velocidad</span><span id="v-vel">5 m/s</span></label><input type="range" id="c-vel" min="0" max="15" step="0.5" value="5"></div>
+  </div>
+
+  <h3>Capas del sitio</h3>
+  <div class="capas">
+    <button data-capa="0" class="activo">Satélite</button><button data-capa="1">Pendiente</button>
+    <button data-capa="2">Cobertura</button><button data-capa="3">Altura de vegetación</button>
+  </div>
+  <label class="casilla"><input type="checkbox" id="k-viento" checked> Viento en 3D</label>
+  <label class="casilla"><input type="checkbox" id="k-pron" checked> Área pronosticada e isócronas</label>
+  <label class="casilla"><input type="checkbox" id="k-riesgo" checked> Zonas construidas en riesgo</label>
+  <label class="casilla"><input type="checkbox" id="k-puntos"> Vista de nube de puntos (superficie)</label>
+  <label class="casilla"><input type="checkbox" id="k-p5" checked> Mapa de peligro del Producto 5</label>
+  <div class="control"><label><span>Exageración vertical</span><span id="v-vex">1,2×</span></label><input type="range" id="c-vex" min="1" max="2.5" step="0.1" value="1.2"></div>
+  <p style="font-size:11.5px;color:var(--tenue);margin:8px 0 0">Clic sobre el terreno del sitio para mover el punto de inicio.</p>
+</div>
+
+<div class="panel" id="tiempo">
+  <div class="linea">
+    <button id="play" title="Reproducir">▶</button>
+    <input type="range" id="c-t" min="0" max="480" step="1" value="0">
+    <div id="reloj"><b id="r-hora">10:30</b><small id="r-trans">inicio</small></div>
+  </div>
+  <div id="horas"><span>10:30</span><span>12:30</span><span>14:30</span><span>16:30</span><span>18:30</span></div>
+</div>
+
+<div class="panel" id="leyenda"><div class="chips" id="leyenda-chips"></div></div>
+
+<div class="panel" id="fuentes">
+  Relieve del sitio: GEM-15 v1.1, Google (CC BY 4.0). Cobertura: ESA WorldCover 2021. <span id="f-imagen">Imagen: Esri World Imagery y Copernicus Sentinel-2.</span> Relieve del Distrito: Terrain Tiles (AWS). Viento: Open-Meteo, 17-sep-2026. Peligro: Producto 5 del CBDMQ, emisión del 16-sep-2026. Incendio: registro del CBDMQ.
+  La cámara y los satélites son ilustrativos. El viento se ajusta al relieve con un modelo de conservación de masa sin validar, y la propagación usa parámetros sin calibrar: muestra tendencias, no perímetros.
+</div>
+
+<div id="cierre" class="oculto"><div class="caja">
+  <h2>Del pronóstico a la propagación</h2>
+  <div class="tres">
+    <div class="col"><small>1 · La víspera</small><b>Pronóstico de peligro</b><p>El 16 de septiembre a las 06:30 el mapa del Producto 5 marcaba la clase Extremo en Pomasqui para el día siguiente.</p><em class="hoy">En operación desde 2026</em></div>
+    <div class="col"><small>2 · El día del incendio</small><b>Detección</b><p>A las 10:29 llega el parte de campo. Las cámaras y los satélites confirman el foco y su ubicación.</p><em>Fuentes que el CBDMQ ya tiene</em></div>
+    <div class="col"><small>3 · En minutos</small><b>Propagación probable</b><p>Con el viento del día, el relieve y la cobertura, el sistema estima hacia dónde avanza el fuego y qué área alcanza en cada hora.</p><em class="prop">Propuesta para 2027</em></div>
+  </div>
+  <h3>Lo que recibiría la sala de situación en este caso</h3>
+  <div class="cifras">
+    <div class="cifra"><b id="z-1">–</b><span>ha a 1 hora</span></div>
+    <div class="cifra"><b id="z-3">–</b><span>ha a 3 horas</span></div>
+    <div class="cifra"><b id="z-6">–</b><span>ha a 6 horas</span></div>
+    <div class="cifra"><b id="z-dir">–</b><span>dirección del frente</span></div>
+    <div class="cifra"><b id="z-prim">–</b><span>llegada a zona construida</span></div>
+    <div class="cifra"><b id="z-ros">–</b><span>velocidad máxima del frente</span></div>
+  </div>
+  <div class="pie"><p>Demostración conceptual con parámetros sin calibrar: las cifras muestran el tipo de resultado, no un pronóstico validado. El registro del CBDMQ para este incendio es de 525 ha.</p>
+    <div><button id="c-repetir">Repetir recorrido</button><button id="c-seguir">Seguir explorando</button></div></div>
+</div></div>
+<div id="rotulos"></div>
+<script type="module" src="./app.min.js"></script>
+</body>
+</html>
