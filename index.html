@@ -85,6 +85,36 @@
   #cierre button { border:0; border-radius:7px; padding:9px 14px; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap; }
   #c-seguir { background:var(--rojo); color:#fff; } #c-repetir { background:#3a3436; color:var(--texto); margin-right:6px; }
   #ver-resumen { width:100%; margin-top:8px; background:#322c2e; color:var(--texto); border:1px solid var(--borde); border-radius:6px; padding:6px; font:inherit; font-size:12px; cursor:pointer; }
+  #btn-datos, #chip { display:none; }
+  @media (max-width: 820px) {
+    #cabecera { top:8px; left:8px; right:8px; width:auto; padding:7px 10px; }
+    #cabecera img, #cabecera p { display:none; }
+    #cabecera h1 { font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .etiqueta-demo { margin:0 0 3px; font-size:8.5px; }
+    #pasos { top:76px; left:8px; right:8px; width:auto; display:flex; gap:4px; padding:6px; align-items:center; }
+    #pasos button.paso { width:auto; padding:3px; flex:0 0 auto; }
+    #pasos button.paso span:last-child { display:none; }
+    #pasos .num { flex:0 0 32px; height:32px; line-height:32px; font-size:14px; }
+    #recorrido { margin:0 0 0 4px; flex:1; padding:9px 6px; font-size:12.5px; white-space:nowrap; }
+    #btn-datos { display:block; flex:0 0 auto; background:#3a3436; color:var(--texto); border:0; border-radius:7px; padding:9px 10px; font:inherit; font-size:12.5px; font-weight:700; }
+    #chip { position:fixed; top:132px; right:8px; background:var(--panel); border:1px solid var(--borde); border-left:3px solid var(--rojo); border-radius:6px; padding:5px 9px; font-size:12.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+    body.p5 #chip { display:block; }
+    #relato { left:8px; right:8px; width:auto; bottom:72px; padding:9px 11px; font-size:12.5px; line-height:1.38; max-height:27vh; overflow:auto; }
+    #relato h2 { font-size:13px; margin-bottom:3px; }
+    #tiempo { left:8px; right:8px; bottom:8px; padding:7px 10px; }
+    #tiempo .linea { gap:8px; } #tiempo button { flex:0 0 38px; height:38px; }
+    #horas, #reloj small { display:none; } #reloj { flex:0 0 62px; } #reloj b { font-size:16px; }
+    #leyenda, #fuentes, #datos { display:none; }
+    body.abierto #datos { display:block; top:130px; left:8px; right:8px; width:auto; bottom:128px; max-height:none; z-index:4; background:rgba(24,21,22,.97); }
+    body.abierto #fuentes { display:block; left:8px; right:8px; width:auto; bottom:8px; height:112px; overflow:auto; z-index:4; background:rgba(24,21,22,.97); }
+    body.abierto #relato, body.abierto #tiempo, body.abierto #chip { display:none; }
+    #cierre .caja { max-height:92vh; overflow:auto; padding:14px 14px; }
+    #cierre h2 { font-size:17px; margin-bottom:10px; }
+    #cierre .tres { grid-template-columns:1fr; gap:8px; } #cierre .col { padding:9px 11px; }
+    #cierre .cifras { grid-template-columns:repeat(2,1fr); }
+    #cierre .pie { flex-direction:column; align-items:stretch; } #cierre .pie > div { justify-content:flex-end; }
+    .rotulo { font-size:10.5px; padding:3px 6px; max-width:46vw; white-space:normal; } .rotulo small { font-size:9px; }
+  }
   .oculto { display:none !important; }
 </style>
 </head>
@@ -106,6 +136,7 @@
   <button class="paso" data-paso="3"><span class="num">4</span><span><b>Viento sobre el relieve</b><small>El viento del día ajustado al relieve, a 30 m</small></span></button>
   <button class="paso" data-paso="4"><span class="num">5</span><span><b>Propagación</b><small>Avance probable hora por hora</small></span></button>
   <button id="recorrido">▶ Reproducir recorrido</button>
+  <button id="btn-datos">Datos</button>
 </div>
 
 <div class="panel" id="relato"><h2 id="relato-titulo"></h2><p id="relato-texto"></p></div>
@@ -180,6 +211,7 @@
   <div class="pie"><p>Demostración conceptual con parámetros sin calibrar: las cifras muestran el tipo de resultado, no un pronóstico validado. El registro del CBDMQ para este incendio es de 525 ha.</p>
     <div><button id="c-repetir">Repetir recorrido</button><button id="c-seguir">Seguir explorando</button></div></div>
 </div></div>
+<div id="chip"></div>
 <div id="rotulos"></div>
 <script type="module" src="./app.min.js"></script>
 </body>
